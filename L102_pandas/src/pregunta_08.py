@@ -12,4 +12,7 @@ def pregunta_08():
         ...
     """
 
-    raise NotImplementedError
+    import pandas as pd
+
+    data = pd.read_csv("data/tbl0.tsv", sep="\t")
+    return data.assign(suma=data["c0"] + data["c2"])

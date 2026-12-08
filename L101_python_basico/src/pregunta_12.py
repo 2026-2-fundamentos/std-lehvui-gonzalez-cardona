@@ -9,4 +9,13 @@ def pregunta_12():
         {"A": 177, "B": 187, "C": 114, ...}
     """
 
-    raise NotImplementedError
+    import csv
+    import gzip
+    from collections import defaultdict
+
+    sums = defaultdict(int)
+    with gzip.open("data/data.csv.gz", "rt", encoding="utf-8", newline="") as file:
+        for row in csv.reader(file, delimiter="\t"):
+            sums[row[0]] += sum(int(pair.split(":")[1]) for pair in row[4].split(","))
+
+    return dict(sorted(sums.items()))

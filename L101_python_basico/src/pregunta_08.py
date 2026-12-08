@@ -9,4 +9,12 @@ def pregunta_08():
         [(0, ["C"]), (1, ["B", "E"]), (2, ["A", "E"]), ...]
     """
 
-    raise NotImplementedError
+    import csv
+    import gzip
+
+    groups = {}
+    with gzip.open("data/data.csv.gz", "rt", encoding="utf-8", newline="") as file:
+        for row in csv.reader(file, delimiter="\t"):
+            groups.setdefault(int(row[1]), set()).add(row[0])
+
+    return [(value, sorted(groups[value])) for value in sorted(groups)]

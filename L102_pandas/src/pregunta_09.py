@@ -13,4 +13,7 @@ def pregunta_09():
         ...
     """
 
-    raise NotImplementedError
+    import pandas as pd
+
+    data = pd.read_csv("data/tbl0.tsv", sep="\t")
+    return data.assign(year=data["c3"].astype(str).str[:4])

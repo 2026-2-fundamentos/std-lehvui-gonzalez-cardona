@@ -13,4 +13,17 @@ def pregunta_06():
         [("aaa", 1, 9), ("bbb", 1, 9), ...]
     """
 
-    raise NotImplementedError
+    import csv
+    import gzip
+
+    minima = {}
+    maxima = {}
+    with gzip.open("data/data.csv.gz", "rt", encoding="utf-8", newline="") as file:
+        for row in csv.reader(file, delimiter="\t"):
+            for pair in row[4].split(","):
+                key, value = pair.split(":")
+                value = int(value)
+                minima[key] = min(minima.get(key, value), value)
+                maxima[key] = max(maxima.get(key, value), value)
+
+    return [(key, minima[key], maxima[key]) for key in sorted(minima)]

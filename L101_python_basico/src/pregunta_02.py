@@ -9,4 +9,11 @@ def pregunta_02():
         [("A", 8), ("B", 7), ("C", 5), ...]
     """
 
-    raise NotImplementedError
+    import csv
+    import gzip
+    from collections import Counter
+
+    with gzip.open("data/data.csv.gz", "rt", encoding="utf-8", newline="") as file:
+        counts = Counter(row[0] for row in csv.reader(file, delimiter="\t"))
+
+    return sorted(counts.items())

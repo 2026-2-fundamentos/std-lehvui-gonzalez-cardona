@@ -13,4 +13,7 @@ def pregunta_05():
         ...
     """
 
-    raise NotImplementedError
+    import pandas as pd
+
+    data = pd.read_csv("data/tbl0.tsv", sep="\t")
+    return data.groupby("c1")["c2"].max().sort_index()
