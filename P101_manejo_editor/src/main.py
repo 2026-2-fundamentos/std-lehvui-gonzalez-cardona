@@ -7,8 +7,8 @@ from pathlib import Path
 ACTIVITY_DIR = Path(__file__).resolve().parents[1]
 DATA_FOLDER = ACTIVITY_DIR / "data"
 INPUT_FOLDER = ACTIVITY_DIR / "temp" / "input"
-OUTPUT_FOLDER = ACTIVITY_DIR / "temp" / "output"
 SUBMISSION_FOLDER = ACTIVITY_DIR / "submission"
+OUTPUT_FOLDER = SUBMISSION_FOLDER
 
 # La carpeta input/ debe existir y estar vacia.
 # -----------------------------------------------------------------------------
@@ -91,7 +91,8 @@ for key, value in pairs_sequence:
 
 if os.path.exists(OUTPUT_FOLDER):
     for file in glob.glob(f"{OUTPUT_FOLDER}/*"):
-        os.remove(file)
+        if os.path.basename(file) != ".gitkeep":
+            os.remove(file)
 else:
     os.makedirs(OUTPUT_FOLDER)
 
