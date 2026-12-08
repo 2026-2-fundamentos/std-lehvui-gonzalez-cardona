@@ -43,4 +43,91 @@ def clean_campaign_data() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
         ...
     """
 
-    raise NotImplementedError
+    from pathlib import Path
+
+    activity_dir = Path(__file__).resolve().parents[1]
+    data_dir = activity_dir / "data"
+    submission_dir = activity_dir / "submission"
+
+    files = sorted(data_dir.glob("bank-marketing-campaing-*.csv.gz"))
+    dataframe = pd.concat(
+        [pd.read_csv(file) for file in files], ignore_index=True
+    )
+    dataframe = dataframe.drop(columns=["Unnamed: 0"])
+    dataframe = dataframe.sort_values("client_id").reset_index(drop=True)
+
+    job = (
+        dataframe["job"]
+        .str.replace(".", "", regex=False)
+        .str.replace("-", "_", regex=False)
+    )
+    education = dataframe["education"].str.replace(".", "_", regex=False)
+    education = education.where(education != "unknown")
+
+    client = pd.DataFrame(
+        {
+            "client_id": dataframe["client_id"],
+            "age": dataframe["age"],
+            "job": job,
+            "marital": dataframe["marital"],
+            "education": education,
+            "credit_default": (dataframe["credit_default"] == "yes").astype(int),
+            "mortgage": (dataframe["mortgage"] == "yes").astype(int),
+        }
+    )
+
+    month_numbers = {
+        "jan": 1,
+        "feb": 2,
+        "mar": 3,
+        "apr": 4,
+        "may": 5,
+        "jun": 6,
+        "jul": 7,
+        "aug": 8,
+        "sep": 9,
+        "oct": 10,
+        "nov": 11,
+        "dec": 12,
+    }
+    month = dataframe["month"].map(month_numbers).astype(int)
+    day = dataframe["day"].astype(int)
+    last_contact_date = (
+        "2022-"
+        + month.astype(str).str.zfill(2)
+        + "-"
+        + day.astype(str).str.zfill(2)
+    )
+
+    campaign = pd.DataFrame(
+        {
+            "client_id": dataframe["client_id"],
+            "number_contacts": dataframe["number_contacts"],
+            "contact_duration": dataframe["contact_duration"],
+            "previous_campaign_contacts": dataframe[
+                "previous_campaign_contacts"
+            ],
+            "previous_outcome": (
+                dataframe["previous_outcome"] == "success"
+            ).astype(int),
+            "campaign_outcome": (
+                dataframe["campaign_outcome"] == "yes"
+            ).astype(int),
+            "last_contact_date": last_contact_date,
+        }
+    )
+
+    economics = pd.DataFrame(
+        {
+            "client_id": dataframe["client_id"],
+            "cons_price_idx": dataframe["cons_price_idx"],
+            "euribor_three_months": dataframe["euribor_three_months"],
+        }
+    )
+
+    submission_dir.mkdir(parents=True, exist_ok=True)
+    client.to_csv(submission_dir / "client.csv", index=False)
+    campaign.to_csv(submission_dir / "campaign.csv", index=False)
+    economics.to_csv(submission_dir / "economics.csv", index=False)
+
+    return client, campaign, economics

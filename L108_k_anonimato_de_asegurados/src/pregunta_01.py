@@ -80,4 +80,121 @@ def pregunta_01():
         }
     """
 
-    raise NotImplementedError
+    import json
+    from pathlib import Path
+
+    import numpy as np
+    import pandas as pd
+
+    activity_dir = Path(__file__).resolve().parents[1]
+    data_file = activity_dir / "data" / "insurance.csv.gz"
+    submission_dir = activity_dir / "submission"
+
+    dataframe = pd.read_csv(data_file)
+
+    original_quasi_identifiers = ["age", "sex", "bmi", "children", "region"]
+    original_classes = dataframe.groupby(
+        original_quasi_identifiers, dropna=False
+    ).size()
+
+    original_k = int(original_classes.min())
+    original_unique_records = int(
+        original_classes[original_classes == 1].sum()
+    )
+
+    data = dataframe.copy()
+    data["age_group"] = np.select(
+        [data["age"] < 30, data["age"] < 40, data["age"] < 50],
+        ["18-29", "30-39", "40-49"],
+        default="50-64",
+    )
+    data["bmi_group"] = np.select(
+        [data["bmi"] < 18.5, data["bmi"] < 25, data["bmi"] < 30],
+        ["bajo peso", "normal", "sobrepeso"],
+        default="obesidad",
+    )
+    data["children_group"] = np.select(
+        [data["children"] == 0, data["children"] <= 2],
+        ["0", "1-2"],
+        default="3+",
+    )
+
+    schemes = {
+        "with_children": [
+            "age_group",
+            "sex",
+            "bmi_group",
+            "children_group",
+            "region",
+        ],
+        "without_children": ["age_group", "sex", "bmi_group", "region"],
+    }
+
+    report_schemes = {}
+    published_by_scheme = {}
+
+    for name, quasi_identifiers in schemes.items():
+        class_sizes = data.groupby(quasi_identifiers, dropna=False).size()
+        published_mask = (
+            data.groupby(quasi_identifiers, dropna=False)["smoker"].transform(
+                "size"
+            )
+            >= 5
+        )
+        published = data[published_mask]
+
+        grouped = published.groupby(quasi_identifiers, dropna=False).agg(
+            class_size=("smoker", "size"),
+            smoker_values=("smoker", "nunique"),
+        )
+        without_diversity = grouped["smoker_values"] == 1
+
+        report_schemes[name] = {
+            "quasi_identifiers": quasi_identifiers,
+            "equivalence_classes": int(len(class_sizes)),
+            "k_before_suppression": int(class_sizes.min()),
+            "suppressed_records": int(class_sizes[class_sizes < 5].sum()),
+            "published_records": int(len(published)),
+            "published_classes": int((class_sizes >= 5).sum()),
+            "classes_without_smoker_diversity": int(
+                without_diversity.sum()
+            ),
+            "records_without_smoker_diversity": int(
+                grouped.loc[without_diversity, "class_size"].sum()
+            ),
+        }
+        published_by_scheme[name] = published
+
+    selected_scheme = min(
+        report_schemes,
+        key=lambda name: report_schemes[name]["suppressed_records"],
+    )
+    published = published_by_scheme[selected_scheme]
+
+    report = {
+        "original_k": original_k,
+        "original_unique_records": original_unique_records,
+        "schemes": report_schemes,
+        "selected_scheme": selected_scheme,
+        "mean_charges_original": float(dataframe["charges"].mean()),
+        "mean_charges_published": float(published["charges"].mean()),
+        "smoker_rate_original": float(
+            (dataframe["smoker"] == "yes").mean()
+        ),
+        "smoker_rate_published": float(
+            (published["smoker"] == "yes").mean()
+        ),
+    }
+
+    submission_dir.mkdir(parents=True, exist_ok=True)
+    (submission_dir / "privacy_report.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+
+    columns = schemes[selected_scheme] + ["smoker", "charges"]
+    published[columns].to_csv(
+        submission_dir / "insurance_published.csv", index=False
+    )
+
+    return report

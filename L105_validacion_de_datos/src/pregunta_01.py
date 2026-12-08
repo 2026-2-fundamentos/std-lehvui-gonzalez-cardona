@@ -48,4 +48,105 @@ def main():
         }
     """
 
-    raise NotImplementedError
+    import gzip
+    import json
+    import re
+    from io import StringIO
+    from pathlib import Path
+
+    import pandas as pd
+
+    activity_dir = Path(__file__).resolve().parents[1]
+    data_file = activity_dir / "data" / "ventas.csv.gz"
+    report_file = activity_dir / "submission" / "data_quality_report.json"
+
+    with gzip.open(data_file, "rt", encoding="utf-8-sig") as file:
+        content = file.read()
+
+    df = pd.read_csv(StringIO(content), dtype=str, keep_default_na=False)
+    df.columns = [
+        re.sub(r"\s+", "_", column.strip().lower().replace("\ufeff", ""))
+        for column in df.columns
+    ]
+
+    required_columns = [
+        "supplier_id",
+        "supplier",
+        "country",
+        "city",
+        "purchase_date",
+        "amount",
+        "discount",
+        "weight",
+        "units",
+        "unit_price",
+        "contact_email",
+    ]
+
+    def is_missing(value):
+        text = str(value).strip()
+        return text == "" or text == "N/A"
+
+    missing_required_columns = sorted(set(required_columns) - set(df.columns))
+    unexpected_columns = sorted(set(df.columns) - set(required_columns))
+
+    duplicate_row_count = int(df.duplicated().sum())
+
+    if "supplier_id" in df.columns:
+        supplier_counts = df["supplier_id"].value_counts()
+        duplicate_supplier_id_row_count = int(
+            supplier_counts[supplier_counts > 1].sum()
+        )
+    else:
+        duplicate_supplier_id_row_count = 0
+
+    missing_value_count_by_column = {
+        column: int(df[column].map(is_missing).sum()) for column in df.columns
+    }
+
+    if "contact_email" in df.columns:
+        email_pattern = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+        invalid_email_count = int(
+            (~df["contact_email"].str.match(email_pattern)).sum()
+        )
+    else:
+        invalid_email_count = 0
+
+    if "units" in df.columns:
+        units = df["units"][~df["units"].map(is_missing)]
+
+        def is_invalid_unit(value):
+            try:
+                number = float(str(value).strip())
+            except ValueError:
+                return True
+            return not (number > 0 and number.is_integer())
+
+        invalid_unit_count = int(units.map(is_invalid_unit).sum())
+    else:
+        invalid_unit_count = 0
+
+    if "country" in df.columns:
+        country_values = sorted(df["country"].unique().tolist())
+    else:
+        country_values = []
+
+    report = {
+        "row_count": int(len(df)),
+        "column_count": int(len(df.columns)),
+        "missing_required_columns": missing_required_columns,
+        "unexpected_columns": unexpected_columns,
+        "duplicate_row_count": duplicate_row_count,
+        "duplicate_supplier_id_row_count": duplicate_supplier_id_row_count,
+        "missing_value_count_by_column": missing_value_count_by_column,
+        "invalid_email_count": invalid_email_count,
+        "invalid_unit_count": invalid_unit_count,
+        "country_values": country_values,
+    }
+
+    report_file.parent.mkdir(parents=True, exist_ok=True)
+    report_file.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+    return report
