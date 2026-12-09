@@ -1,4 +1,10 @@
+import matplotlib
+
+matplotlib.use("Agg")
+
+import matplotlib.pyplot as plt
 import pandas as pd
+import seaborn as sns
 
 
 def build_cohort_analysis() -> pd.DataFrame:
@@ -44,4 +50,70 @@ def build_cohort_analysis() -> pd.DataFrame:
         ...
     """
 
-    raise NotImplementedError
+    df = pd.read_csv("data/sales.csv.gz", parse_dates=["OrderDate"])
+    df["order_month"] = df["OrderDate"].dt.to_period("M")
+
+    cohort_month = (
+        df.groupby("CustomerID")["order_month"]
+        .min()
+        .rename("cohort_month")
+    )
+    df = df.join(cohort_month, on="CustomerID")
+    df["period_index"] = (
+        df["order_month"].astype("int64") - df["cohort_month"].astype("int64")
+    )
+
+    retention = (
+        df.groupby(["cohort_month", "period_index"])["CustomerID"]
+        .nunique()
+        .rename("active_customers")
+        .reset_index()
+    )
+    cohort_size = (
+        retention[retention["period_index"] == 0]
+        .set_index("cohort_month")["active_customers"]
+    )
+    retention["cohort_size"] = retention["cohort_month"].map(cohort_size)
+    retention["retention_rate"] = (
+        retention["active_customers"] / retention["cohort_size"]
+    )
+    retention = retention.sort_values(
+        ["cohort_month", "period_index"]
+    ).reset_index(drop=True)
+
+    retention_out = retention.copy()
+    retention_out["cohort_month"] = retention_out["cohort_month"].astype(str)
+    retention_out = retention_out[
+        [
+            "cohort_month",
+            "period_index",
+            "active_customers",
+            "cohort_size",
+            "retention_rate",
+        ]
+    ]
+    retention_out.to_csv("submission/cohort_retention.csv", index=False)
+
+    pivot = retention_out.pivot(
+        index="cohort_month", columns="period_index", values="retention_rate"
+    )
+    annotations = pivot.map(
+        lambda value: "" if pd.isna(value) else f"{value:.0%}"
+    )
+
+    plt.figure(figsize=(12, 6))
+    sns.heatmap(
+        pivot,
+        annot=annotations,
+        fmt="",
+        cmap="YlGnBu",
+        cbar_kws={"label": "Retención"},
+    )
+    plt.title("Retención de cohortes de clientes")
+    plt.xlabel("Período (meses desde la primera compra)")
+    plt.ylabel("Cohorte (mes de la primera compra)")
+    plt.tight_layout()
+    plt.savefig("submission/cohort_retention_heatmap.png", dpi=150)
+    plt.close()
+
+    return retention_out
