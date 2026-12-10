@@ -1,0 +1,9 @@
+{
+  "recommended_policy": "P2",
+  "recommended_net_value": 17700.0,
+  "feasible_policies": [
+    "P0",
+    "P1",
+    "P2"
+  ]
+}

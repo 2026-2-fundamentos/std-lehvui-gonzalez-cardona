@@ -1,0 +1,2 @@
+policy_id,policy,recommended,contacts,expected_conversions,expected_revenue,total_contact_cost,net_value,high_contact_share,rationale
+P2,ampliar_a_probabilidad_media,True,1000,115.0,20700.0,3000.0,17700.0,0.32,Politica factible con el mayor valor neto esperado; respeta la capacidad operativa y la salvaguarda de exposicion a clientes de alto contacto.

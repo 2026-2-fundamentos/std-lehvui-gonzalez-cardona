@@ -1,0 +1,13 @@
+{
+  "students": 30000,
+  "clusters": 5,
+  "interests": 36,
+  "cluster_sizes": [
+    671,
+    5412,
+    1093,
+    22823,
+    1
+  ],
+  "inertia": 943134.1306031996
+}

@@ -1,0 +1,4 @@
+policy_id,policy,grade_1_slots,grade_2_slots,grade_3_slots,expected_value,value_per_slot,min_constraint_satisfied,total_constraint_satisfied,feasible
+P0,reparto_igualitario,14,13,13,4930,123.25,True,True,True
+P1,solo_mayor_beneficio,8,24,8,5520,138.0,True,True,True
+P2,prioridad_con_piso,12,20,8,5360,134.0,True,True,True

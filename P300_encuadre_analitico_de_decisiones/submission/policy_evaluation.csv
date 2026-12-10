@@ -1,0 +1,5 @@
+policy_id,policy,contacts,expected_conversions,expected_revenue,total_contact_cost,net_value,high_contact_share,within_capacity,within_safeguard,feasible
+P0,no_contactar,0,0.0,0.0,0,0.0,0.0,True,True,True
+P1,solo_clientes_con_probabilidad_alta,600,108.0,19440.0,1800,17640.0,0.2,True,True,True
+P2,ampliar_a_probabilidad_media,1000,115.0,20700.0,3000,17700.0,0.32,True,True,True
+P3,contactar_toda_la_lista,1250,125.0,22500.0,3750,18750.0,0.42,False,False,False

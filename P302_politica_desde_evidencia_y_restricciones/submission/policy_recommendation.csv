@@ -1,0 +1,2 @@
+policy_id,policy,expected_value,value_per_slot,grade_1_slots,grade_2_slots,grade_3_slots,rationale
+P1,solo_mayor_beneficio,5520.0,138.0,8,24,8,Alternativa factible con el mayor valor esperado y que respeta el minimo de cupos por grado.

@@ -1,0 +1,13 @@
+{
+  "accuracy": 0.8785871964679912,
+  "precision_macro": 0.8794624214005321,
+  "recall_macro": 0.7901899360580561,
+  "f1_macro": 0.824616734637221,
+  "n_train": 1811,
+  "n_test": 453,
+  "labels": [
+    "negative",
+    "neutral",
+    "positive"
+  ]
+}

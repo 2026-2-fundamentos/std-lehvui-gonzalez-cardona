@@ -1,0 +1,22 @@
+{
+  "recommended_policy": "P1",
+  "recommended_policy_name": "solo_mayor_beneficio",
+  "expected_value": 5520.0,
+  "min_slots_per_grade": 8,
+  "total_slots": 40,
+  "feasible_policies": [
+    "P0",
+    "P1",
+    "P2"
+  ],
+  "evidence_source": {
+    "case": "Project STAR",
+    "source_type": "derived_pedagogical_case",
+    "source_context": "La pregunta se inspira en la asignación educativa estudiada por Project STAR (Tennessee).",
+    "data_status": "Los cupos, valores esperados y alternativas son parámetros hipotéticos diseñados para una comparación controlada de políticas; no representan estimaciones publicadas.",
+    "classroom_use": "Uso interno restringido para el taller presencial.",
+    "limitation": "El caso ilustra cómo evidencia y restricciones conforman una política, no permite inferir efectos reales de Project STAR."
+  },
+  "decision_rule": "Seleccionar la alternativa factible que maximiza el valor esperado total, sujeto al minimo de cupos por grado.",
+  "review_trigger": "Reevaluar si cambian los valores por grado, los cupos disponibles o la restriccion de equidad."
+}

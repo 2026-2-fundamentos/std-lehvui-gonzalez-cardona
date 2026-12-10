@@ -1,0 +1,91 @@
+{
+  "required_columns": [
+    "factory_id",
+    "machine_id",
+    "daily_units_produced",
+    "factory_date"
+  ],
+  "key_columns": [
+    "factory_id",
+    "machine_id",
+    "factory_date"
+  ],
+  "datasets": [
+    {
+      "file": "invalid_date.csv",
+      "expected_valid": false,
+      "observed_valid": false,
+      "passed": true,
+      "row_count": 2,
+      "missing_columns": [],
+      "invalid_dates": 1,
+      "negative_production": 0,
+      "duplicate_keys": 0,
+      "errors": [
+        "1 fechas invalidas"
+      ],
+      "valid": false
+    },
+    {
+      "file": "invalid_duplicate_key.csv",
+      "expected_valid": false,
+      "observed_valid": false,
+      "passed": true,
+      "row_count": 2,
+      "missing_columns": [],
+      "invalid_dates": 0,
+      "negative_production": 0,
+      "duplicate_keys": 1,
+      "errors": [
+        "1 llaves duplicadas"
+      ],
+      "valid": false
+    },
+    {
+      "file": "invalid_negative_production.csv",
+      "expected_valid": false,
+      "observed_valid": false,
+      "passed": true,
+      "row_count": 2,
+      "missing_columns": [],
+      "invalid_dates": 0,
+      "negative_production": 1,
+      "duplicate_keys": 0,
+      "errors": [
+        "1 producciones negativas"
+      ],
+      "valid": false
+    },
+    {
+      "file": "invalid_schema.csv",
+      "expected_valid": false,
+      "observed_valid": false,
+      "passed": true,
+      "row_count": 2,
+      "missing_columns": [
+        "factory_date"
+      ],
+      "invalid_dates": 0,
+      "negative_production": 0,
+      "duplicate_keys": 0,
+      "errors": [
+        "faltan columnas: factory_date"
+      ],
+      "valid": false
+    },
+    {
+      "file": "machine_throughput_export.csv",
+      "expected_valid": true,
+      "observed_valid": true,
+      "passed": true,
+      "row_count": 18350,
+      "missing_columns": [],
+      "invalid_dates": 0,
+      "negative_production": 0,
+      "duplicate_keys": 0,
+      "errors": [],
+      "valid": true
+    }
+  ],
+  "all_checks_passed": true
+}

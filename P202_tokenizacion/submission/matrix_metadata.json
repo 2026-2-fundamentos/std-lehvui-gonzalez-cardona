@@ -1,0 +1,13 @@
+{
+  "n_documents": 405,
+  "n_features": 3848,
+  "matrix_shape": [
+    405,
+    3848
+  ],
+  "nnz": 31451,
+  "lowercase": true,
+  "stop_words": "english",
+  "token_pattern": "(?u)\\b[a-zA-Z][a-zA-Z]+\\b",
+  "min_df": 2
+}
