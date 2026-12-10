@@ -1,64 +1,103 @@
+import numpy as np
 import pandas as pd
+
+from pathlib import Path
+
+
+DATA_DIR = Path("data")
+SUBMISSION_DIR = Path("submission")
+DAY_ORDER = [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+]
+
+
+def _load_channel(path: Path, channel: str) -> pd.DataFrame:
+    frame = pd.read_csv(path)
+    frame = frame.drop_duplicates()
+    frame["channel"] = channel
+    return frame
 
 
 def pregunta_01() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """
-    Una entidad pública recibe peticiones, quejas, reclamos y sugerencias
-    (PQRS) por dos canales, la página web y las cartas, y la ley le da 15 días
-    hábiles para responder cada una. Su tarea es medir si la entidad cumple
-    ese plazo.
+    SUBMISSION_DIR.mkdir(exist_ok=True)
 
-    Los archivos `data/historical_requests_web.csv.gz` y
-    `data/historical_requests_letter.csv.gz` tienen una fila por solicitud
-    recibida entre 2016 y 2021 por cada canal, con su identificador
-    (`record_id`), la fecha de entrada (`in_date`), el día de la semana de
-    entrada (`day_name`) y la fecha de respuesta (`out_date`). Si `out_date`
-    está vacía, la solicitud todavía no ha sido respondida.
+    frame = pd.concat(
+        [
+            _load_channel(DATA_DIR / "historical_requests_letter.csv.gz", "letter"),
+            _load_channel(DATA_DIR / "historical_requests_web.csv.gz", "web"),
+        ],
+        ignore_index=True,
+    )
 
-    Tenga en cuenta lo siguiente:
+    frame["in_date"] = pd.to_datetime(frame["in_date"])
+    frame["out_date"] = pd.to_datetime(frame["out_date"])
 
-    - Algunas solicitudes aparecen repetidas: elimine las filas idénticas
-      dentro de cada canal, para contar cada solicitud una sola vez. Las
-      filas sin `record_id` son solicitudes válidas.
-    - Llame `letter` al canal de las cartas y `web` al de la página web.
-    - Los días hábiles de respuesta son los días de lunes a viernes
-      posteriores a la fecha de entrada, hasta la fecha de respuesta
-      incluida. Por ejemplo, una solicitud que entra un viernes y se responde
-      el lunes siguiente tardó 1 día hábil. No considere los festivos.
-    - Los días calendario de respuesta son la diferencia entre la fecha de
-      respuesta y la de entrada.
-    - Una solicitud cumple el plazo si fue respondida en 15 días hábiles o
-      menos. Una solicitud pendiente no ha cumplido el plazo.
-    - `on_time_rate` es la proporción de solicitudes que cumplen el plazo,
-      sobre el total de solicitudes, incluidas las pendientes.
-    - Las medianas de días se calculan solamente con las solicitudes
-      respondidas.
+    answered = frame["out_date"].notna()
+    business_days = np.full(len(frame), np.nan)
+    business_days[answered.to_numpy()] = np.busday_count(
+        (frame.loc[answered, "in_date"] + pd.Timedelta(days=1)).to_numpy(
+            dtype="datetime64[D]"
+        ),
+        (frame.loc[answered, "out_date"] + pd.Timedelta(days=1)).to_numpy(
+            dtype="datetime64[D]"
+        ),
+    )
+    frame["business_days"] = business_days
+    frame["calendar_days"] = (frame["out_date"] - frame["in_date"]).dt.days
+    frame["on_time"] = answered & (frame["business_days"] <= 15)
 
-    Genere tres archivos en `submission/`, sin el índice de Pandas y con las
-    columnas en el orden indicado:
+    channels = (
+        frame.groupby("channel")
+        .agg(
+            requests=("channel", "size"),
+            answered=("out_date", "count"),
+            pending=("out_date", lambda values: values.isna().sum()),
+            median_business_days=("business_days", "median"),
+            on_time_rate=("on_time", "mean"),
+        )
+        .reset_index()
+        .sort_values("channel")
+        .reset_index(drop=True)
+        [["channel", "requests", "answered", "pending", "median_business_days", "on_time_rate"]]
+    )
+    channels["on_time_rate"] = channels["on_time_rate"].round(4)
 
-    1. `channel_summary.csv`, con una fila por canal, en orden alfabético:
-       `channel`, `requests`, `answered`, `pending`,
-       `median_business_days` y `on_time_rate`.
+    frame["year"] = frame["in_date"].dt.year
+    yearly = (
+        frame.groupby(["year", "channel"])
+        .agg(
+            requests=("channel", "size"),
+            pending=("out_date", lambda values: values.isna().sum()),
+            on_time_rate=("on_time", "mean"),
+        )
+        .reset_index()
+        .sort_values(["year", "channel"])
+        .reset_index(drop=True)
+        [["year", "channel", "requests", "pending", "on_time_rate"]]
+    )
+    yearly["on_time_rate"] = yearly["on_time_rate"].round(4)
 
-    2. `yearly_summary.csv`, con una fila por año de entrada y canal,
-       ordenada por año y luego por canal: `year`, `channel`, `requests`,
-       `pending` y `on_time_rate`.
+    days = (
+        frame.groupby("day_name")
+        .agg(
+            requests=("channel", "size"),
+            median_calendar_days=("calendar_days", "median"),
+            median_business_days=("business_days", "median"),
+        )
+        .reindex(DAY_ORDER)
+        .rename_axis("day_name")
+        .reset_index()
+        [["day_name", "requests", "median_calendar_days", "median_business_days"]]
+    )
 
-    3. `entry_day_summary.csv`, con una fila por día de entrada, de lunes a
-       domingo, con los dos canales juntos: `day_name`, `requests`,
-       `median_calendar_days` y `median_business_days`.
+    channels.to_csv(SUBMISSION_DIR / "channel_summary.csv", index=False)
+    yearly.to_csv(SUBMISSION_DIR / "yearly_summary.csv", index=False)
+    days.to_csv(SUBMISSION_DIR / "entry_day_summary.csv", index=False)
 
-    Observe en el tercer archivo cómo cambia la lectura del tiempo de
-    respuesta según se cuenten días calendario o días hábiles.
-
-    La función también debe retornar las tres tablas, en el mismo orden.
-
-    Ejemplo del formato de `channel_summary.csv`:
-
-        channel,requests,answered,pending,median_business_days,on_time_rate
-        letter,28138,...
-        ...
-    """
-
-    raise NotImplementedError
+    return channels, yearly, days
